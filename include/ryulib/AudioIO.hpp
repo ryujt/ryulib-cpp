@@ -193,13 +193,22 @@ public:
 	@param fpb 한 번에 처리할 프레임의 갯수
 	*/
 	AudioOutput(int channels, int sampe_rate, int smaple_size, int fpb)
-		: channels_(channels), sampe_rate_(sampe_rate), smaple_size_(smaple_size), 
+		: channels_(channels), sampe_rate_(sampe_rate), smaple_size_(smaple_size),
 		fpb_(fpb), buffer_size_(smaple_size * fpb * channels)
 	{
 		DebugOutput::trace("AudioOutput - buffer_size_: %d \n", buffer_size_);
 
 		mute_ = malloc(buffer_size_);
 		memset(mute_, 0, buffer_size_);
+	}
+
+	~AudioOutput()
+	{
+		close();
+		if (mute_ != nullptr) {
+			free(mute_);
+			mute_ = nullptr;
+		}
 	}
 
 	/** 오디오 장치를 오픈
@@ -254,7 +263,10 @@ public:
 	/** 오디오 장치를 닫는다. */
 	void close()
 	{
-		Pa_CloseStream(stream_);
+		if (stream_ != nullptr) {
+			Pa_CloseStream(stream_);
+			stream_ = nullptr;
+		}
 	}
 
 	/** 오디오를 재생한다.
@@ -343,7 +355,7 @@ private:
 
 	float volume_ = 1.0;
 
-	PaStream *stream_;
+	PaStream *stream_ = nullptr;
 	ThreadQueue<Memory*> queue_;
 	IntegerEvent OnError_ = nullptr;
 };
